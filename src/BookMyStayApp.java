@@ -5,105 +5,65 @@ import java.util.*;
  * MAIN CLASS - BookMyStayApp
  * ================================================================
  *
- * Use Case 6: Reservation Processing & Room Allocation
+ * Use Case 7: Add-On Service Selection & Cost Calculation
  *
- * @version 6.0
+ * @version 7.0
  */
 public class BookMyStayApp {
 
     public static void main(String[] args) {
 
-        System.out.println("Room Allocation Processing\n");
+        System.out.println("Add-On Service Selection\n");
 
-        // Inventory
-        ArrayList<Room> rooms = new ArrayList<>();
+        String reservationId = "Single-101";
 
-        rooms.add(new Room(101, "Single", true));
-        rooms.add(new Room(102, "Single", true));
-        rooms.add(new Room(201, "Double", true));
-        rooms.add(new Room(301, "Suite", true));
+        AddOnServiceManager manager = new AddOnServiceManager();
 
-        // Booking Queue
-        BookingRequestQueue queue = new BookingRequestQueue();
+        manager.addService(reservationId, new AddOnService("Breakfast", 500));
+        manager.addService(reservationId, new AddOnService("Spa", 1000));
 
-        queue.addRequest(new Reservation("Abhi", "Single"));
-        queue.addRequest(new Reservation("Subha", "Single"));
-        queue.addRequest(new Reservation("Vanmathi", "Suite"));
+        double totalCost = manager.calculateTotalCost(reservationId);
 
-        // Allocation Service
-        RoomAllocationService service = new RoomAllocationService();
-
-        while (queue.hasRequests()) {
-            Reservation r = queue.getNextRequest();
-            service.allocateRoom(r, rooms);
-        }
+        System.out.println("Reservation ID: " + reservationId);
+        System.out.println("Total Add-On Cost: " + totalCost);
     }
 }
 
-// ================= UC6 =================
-// Room Class
+// ================= UC7 =================
+// Add-On Service
 
-class Room {
-    int roomId;
-    String type;
-    boolean isAvailable;
+class AddOnService {
+    String serviceName;
+    double cost;
 
-    public Room(int roomId, String type, boolean isAvailable) {
-        this.roomId = roomId;
-        this.type = type;
-        this.isAvailable = isAvailable;
+    public AddOnService(String serviceName, double cost) {
+        this.serviceName = serviceName;
+        this.cost = cost;
     }
 }
 
-// Reservation
+// Service Manager
 
-class Reservation {
-    String guestName;
-    String roomType;
+class AddOnServiceManager {
 
-    public Reservation(String guestName, String roomType) {
-        this.guestName = guestName;
-        this.roomType = roomType;
-    }
-}
+    Map<String, List<AddOnService>> serviceMap = new HashMap<>();
 
-// Queue
+    public void addService(String reservationId, AddOnService service) {
 
-class BookingRequestQueue {
-    Queue<Reservation> queue = new LinkedList<>();
-
-    public void addRequest(Reservation r) {
-        queue.offer(r);
+        serviceMap.putIfAbsent(reservationId, new ArrayList<>());
+        serviceMap.get(reservationId).add(service);
     }
 
-    public Reservation getNextRequest() {
-        return queue.poll();
-    }
+    public double calculateTotalCost(String reservationId) {
 
-    public boolean hasRequests() {
-        return !queue.isEmpty();
-    }
-}
+        double total = 0;
 
-// Allocation Service
-
-class RoomAllocationService {
-
-    public void allocateRoom(Reservation r, ArrayList<Room> rooms) {
-
-        for (Room room : rooms) {
-
-            if (room.type.equals(r.roomType) && room.isAvailable) {
-
-                room.isAvailable = false;
-
-                System.out.println("Booking confirmed for Guest: "
-                        + r.guestName + ", Room ID: " + room.roomId);
-
-                return;
+        if (serviceMap.containsKey(reservationId)) {
+            for (AddOnService s : serviceMap.get(reservationId)) {
+                total += s.cost;
             }
         }
 
-        System.out.println("No rooms available for " + r.roomType);
+        return total;
     }
 }

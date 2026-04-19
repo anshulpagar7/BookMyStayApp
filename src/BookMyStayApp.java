@@ -1,3 +1,4 @@
+import java.io.*;
 import java.util.*;
 
 /**
@@ -5,61 +6,35 @@ import java.util.*;
  * MAIN CLASS - BookMyStayApp
  * ================================================================
  *
- * Use Case 11: Concurrent Booking Simulation (Multithreading)
+ * Use Case 12: Data Persistence & System Recovery
  *
- * @version 11.0
+ * @version 12.0
  */
 public class BookMyStayApp {
 
     public static void main(String[] args) {
 
-        System.out.println("Concurrent Booking Simulation\n");
+        System.out.println("System Recovery\n");
+
+        String filePath = "inventory.txt";
 
         RoomInventory inventory = new RoomInventory();
-        BookingRequestQueue queue = new BookingRequestQueue();
-        RoomAllocationService service = new RoomAllocationService();
+        FilePersistenceService service = new FilePersistenceService();
 
-        // Add booking requests
-        queue.addRequest(new Reservation("Abhi", "Single"));
-        queue.addRequest(new Reservation("Subha", "Double"));
-        queue.addRequest(new Reservation("Vanmathi", "Suite"));
-        queue.addRequest(new Reservation("Kural", "Single"));
+        // Load previous inventory
+        service.loadInventory(inventory, filePath);
 
-        // Create threads
-        Thread t1 = new Thread(new ConcurrentBookingProcessor(queue, inventory, service));
-        Thread t2 = new Thread(new ConcurrentBookingProcessor(queue, inventory, service));
-
-        t1.start();
-        t2.start();
-
-        try {
-            t1.join();
-            t2.join();
-        } catch (InterruptedException e) {
-            System.out.println("Thread interrupted");
+        System.out.println("\nCurrent Inventory:");
+        for (String key : inventory.rooms.keySet()) {
+            System.out.println(key + ": " + inventory.rooms.get(key));
         }
 
-        // Show remaining inventory
-        System.out.println("\nRemaining Inventory:");
-        System.out.println("Single: " + inventory.rooms.get("Single"));
-        System.out.println("Double: " + inventory.rooms.get("Double"));
-        System.out.println("Suite: " + inventory.rooms.get("Suite"));
+        // Save current inventory
+        service.saveInventory(inventory, filePath);
     }
 }
 
-// ================= UC11 =================
-
-// Reservation
-
-class Reservation {
-    String guestName;
-    String roomType;
-
-    public Reservation(String guestName, String roomType) {
-        this.guestName = guestName;
-        this.roomType = roomType;
-    }
-}
+// ================= UC12 =================
 
 // Inventory
 
@@ -68,83 +43,55 @@ class RoomInventory {
     Map<String, Integer> rooms = new HashMap<>();
 
     public RoomInventory() {
-        rooms.put("Single", 2);
-        rooms.put("Double", 1);
-        rooms.put("Suite", 1);
+        rooms.put("Single", 5);
+        rooms.put("Double", 3);
+        rooms.put("Suite", 2);
     }
 }
 
-// Queue
+// Persistence Service
 
-class BookingRequestQueue {
+class FilePersistenceService {
 
-    Queue<Reservation> queue = new LinkedList<>();
+    public void saveInventory(RoomInventory inventory, String filePath) {
 
-    public synchronized void addRequest(Reservation r) {
-        queue.offer(r);
-    }
+        try (PrintWriter writer = new PrintWriter(new FileWriter(filePath))) {
 
-    public synchronized Reservation getNextRequest() {
-        return queue.poll();
-    }
+            for (Map.Entry<String, Integer> entry : inventory.rooms.entrySet()) {
+                writer.println(entry.getKey() + "=" + entry.getValue());
+            }
 
-    public synchronized boolean hasRequests() {
-        return !queue.isEmpty();
-    }
-}
+            System.out.println("\nInventory saved successfully.");
 
-// Allocation Service
-
-class RoomAllocationService {
-
-    public synchronized void allocateRoom(Reservation r, RoomInventory inventory) {
-
-        if (inventory.rooms.get(r.roomType) > 0) {
-
-            inventory.rooms.put(r.roomType,
-                    inventory.rooms.get(r.roomType) - 1);
-
-            System.out.println("Booking confirmed for Guest: "
-                    + r.guestName + ", Room Type: " + r.roomType);
-
-        } else {
-
-            System.out.println("No rooms available for " + r.roomType);
+        } catch (IOException e) {
+            System.out.println("Error saving inventory.");
         }
     }
-}
 
-// Thread Processor
+    public void loadInventory(RoomInventory inventory, String filePath) {
 
-class ConcurrentBookingProcessor implements Runnable {
+        File file = new File(filePath);
 
-    BookingRequestQueue queue;
-    RoomInventory inventory;
-    RoomAllocationService service;
+        if (!file.exists()) {
+            System.out.println("No previous data found. Starting fresh.");
+            return;
+        }
 
-    public ConcurrentBookingProcessor(BookingRequestQueue queue,
-                                      RoomInventory inventory,
-                                      RoomAllocationService service) {
-        this.queue = queue;
-        this.inventory = inventory;
-        this.service = service;
-    }
+        try (Scanner sc = new Scanner(file)) {
 
-    @Override
-    public void run() {
+            while (sc.hasNextLine()) {
+                String line = sc.nextLine();
+                String[] parts = line.split("=");
 
-        while (true) {
-
-            Reservation r;
-
-            synchronized (queue) {
-                if (!queue.hasRequests()) break;
-                r = queue.getNextRequest();
+                if (parts.length == 2) {
+                    inventory.rooms.put(parts[0], Integer.parseInt(parts[1]));
+                }
             }
 
-            if (r != null) {
-                service.allocateRoom(r, inventory);
-            }
+            System.out.println("Inventory loaded successfully.");
+
+        } catch (Exception e) {
+            System.out.println("Error loading inventory.");
         }
     }
 }

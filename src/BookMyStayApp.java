@@ -5,68 +5,87 @@ import java.util.*;
  * MAIN CLASS - BookMyStayApp
  * ================================================================
  *
- * Use Case 8: Booking History & Reporting
+ * Use Case 9: Validation & Exception Handling
  *
- * @version 8.0
+ * @version 9.0
  */
 public class BookMyStayApp {
 
     public static void main(String[] args) {
 
-        System.out.println("Booking History and Reporting\n");
+        System.out.println("Booking Validation\n");
 
-        BookingHistory history = new BookingHistory();
+        Scanner sc = new Scanner(System.in);
 
-        // Add sample reservations
-        history.addReservation(new Reservation("Abhi", "Single"));
-        history.addReservation(new Reservation("Subha", "Double"));
-        history.addReservation(new Reservation("Vanmathi", "Suite"));
+        System.out.print("Enter guest name: ");
+        String name = sc.nextLine();
 
-        // Generate report
-        BookingReportService report = new BookingReportService();
-        report.generateReport(history);
-    }
-}
+        System.out.print("Enter room type (Single/Double/Suite): ");
+        String type = sc.nextLine();
 
-// ================= UC8 =================
-// Reservation
+        RoomInventory inventory = new RoomInventory();
+        ReservationValidator validator = new ReservationValidator();
 
-class Reservation {
-    String guestName;
-    String roomType;
+        try {
 
-    public Reservation(String guestName, String roomType) {
-        this.guestName = guestName;
-        this.roomType = roomType;
-    }
-}
+            validator.validate(name, type, inventory);
 
-// Booking History
+            System.out.println("Booking request added successfully.");
 
-class BookingHistory {
+        } catch (InvalidBookingException e) {
 
-    List<Reservation> reservations = new ArrayList<>();
+            System.out.println("Booking failed: " + e.getMessage());
 
-    public void addReservation(Reservation r) {
-        reservations.add(r);
-    }
-
-    public List<Reservation> getReservations() {
-        return reservations;
-    }
-}
-
-// Report Service
-
-class BookingReportService {
-
-    public void generateReport(BookingHistory history) {
-
-        System.out.println("Booking History Report\n");
-
-        for (Reservation r : history.getReservations()) {
-            System.out.println("Guest: " + r.guestName +
-                    ", Room Type: " + r.roomType);
         }
+
+        sc.close();
+    }
+}
+
+// ================= UC9 =================
+// Custom Exception
+
+class InvalidBookingException extends Exception {
+
+    public InvalidBookingException(String message) {
+        super(message);
+    }
+}
+
+// Validator
+
+class ReservationValidator {
+
+    public void validate(String name, String type, RoomInventory inventory)
+            throws InvalidBookingException {
+
+        if (name == null || name.trim().isEmpty()) {
+            throw new InvalidBookingException("Guest name cannot be empty.");
+        }
+
+        if (type == null || type.trim().isEmpty()) {
+            throw new InvalidBookingException("Room type cannot be empty.");
+        }
+
+        if (!inventory.rooms.containsKey(type)) {
+            throw new InvalidBookingException("Invalid room type selected.");
+        }
+
+        if (inventory.rooms.get(type) <= 0) {
+            throw new InvalidBookingException("No rooms available.");
+        }
+    }
+}
+
+// Inventory
+
+class RoomInventory {
+
+    Map<String, Integer> rooms = new HashMap<>();
+
+    public RoomInventory() {
+        rooms.put("Single", 2);
+        rooms.put("Double", 2);
+        rooms.put("Suite", 1);
     }
 }

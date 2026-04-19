@@ -5,65 +5,68 @@ import java.util.*;
  * MAIN CLASS - BookMyStayApp
  * ================================================================
  *
- * Use Case 7: Add-On Service Selection & Cost Calculation
+ * Use Case 8: Booking History & Reporting
  *
- * @version 7.0
+ * @version 8.0
  */
 public class BookMyStayApp {
 
     public static void main(String[] args) {
 
-        System.out.println("Add-On Service Selection\n");
+        System.out.println("Booking History and Reporting\n");
 
-        String reservationId = "Single-101";
+        BookingHistory history = new BookingHistory();
 
-        AddOnServiceManager manager = new AddOnServiceManager();
+        // Add sample reservations
+        history.addReservation(new Reservation("Abhi", "Single"));
+        history.addReservation(new Reservation("Subha", "Double"));
+        history.addReservation(new Reservation("Vanmathi", "Suite"));
 
-        manager.addService(reservationId, new AddOnService("Breakfast", 500));
-        manager.addService(reservationId, new AddOnService("Spa", 1000));
-
-        double totalCost = manager.calculateTotalCost(reservationId);
-
-        System.out.println("Reservation ID: " + reservationId);
-        System.out.println("Total Add-On Cost: " + totalCost);
+        // Generate report
+        BookingReportService report = new BookingReportService();
+        report.generateReport(history);
     }
 }
 
-// ================= UC7 =================
-// Add-On Service
+// ================= UC8 =================
+// Reservation
 
-class AddOnService {
-    String serviceName;
-    double cost;
+class Reservation {
+    String guestName;
+    String roomType;
 
-    public AddOnService(String serviceName, double cost) {
-        this.serviceName = serviceName;
-        this.cost = cost;
+    public Reservation(String guestName, String roomType) {
+        this.guestName = guestName;
+        this.roomType = roomType;
     }
 }
 
-// Service Manager
+// Booking History
 
-class AddOnServiceManager {
+class BookingHistory {
 
-    Map<String, List<AddOnService>> serviceMap = new HashMap<>();
+    List<Reservation> reservations = new ArrayList<>();
 
-    public void addService(String reservationId, AddOnService service) {
-
-        serviceMap.putIfAbsent(reservationId, new ArrayList<>());
-        serviceMap.get(reservationId).add(service);
+    public void addReservation(Reservation r) {
+        reservations.add(r);
     }
 
-    public double calculateTotalCost(String reservationId) {
+    public List<Reservation> getReservations() {
+        return reservations;
+    }
+}
 
-        double total = 0;
+// Report Service
 
-        if (serviceMap.containsKey(reservationId)) {
-            for (AddOnService s : serviceMap.get(reservationId)) {
-                total += s.cost;
-            }
+class BookingReportService {
+
+    public void generateReport(BookingHistory history) {
+
+        System.out.println("Booking History Report\n");
+
+        for (Reservation r : history.getReservations()) {
+            System.out.println("Guest: " + r.guestName +
+                    ", Room Type: " + r.roomType);
         }
-
-        return total;
     }
 }

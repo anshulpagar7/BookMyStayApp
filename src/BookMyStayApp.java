@@ -5,9 +5,9 @@ import java.util.ArrayList;
  * MAIN CLASS - BookMyStayApp
  * ================================================================
  *
- * Use Case 3: Room Inventory Management using ArrayList
+ * Use Case 4: Room Search and Availability Check
  *
- * @version 3.0
+ * @version 4.0
  */
 public class BookMyStayApp {
 
@@ -16,23 +16,25 @@ public class BookMyStayApp {
         System.out.println("Welcome to the Hotel Booking Management System");
         System.out.println("System initialized successfully.\n");
 
-        // Inventory creation
+        // Inventory
         ArrayList<Room> rooms = new ArrayList<>();
 
-        // Adding rooms
         rooms.add(new Room(101, "Single", 1000, true));
         rooms.add(new Room(102, "Double", 2000, true));
         rooms.add(new Room(103, "Suite", 3500, false));
 
-        // Display all rooms
-        System.out.println("Room Inventory:");
+        System.out.println("Available Rooms:\n");
+
+        // Search available rooms
         for (Room room : rooms) {
-            room.displayRoom();
+            if (room.isAvailable) {
+                room.displayRoom();
+            }
         }
     }
 }
 
-// ================= UC3 =================
+// ================= UC4 =================
 // Room Class
 
 class Room {
